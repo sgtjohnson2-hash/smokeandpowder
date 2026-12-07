@@ -88,7 +88,7 @@ namespace SmokeAndPowder
                 foreach (CollectibleObject obj in api.World.Collectibles)
                 {
                     //if (obj.Code.Path.StartsWith("cartridge-") || obj.Code.Path.StartsWith("buckshot-"))
-                    if (obj.Code.Path.StartsWith("cartridge-"))
+                    if (obj.Code.Domain == this.Code.Domain && obj.Code.Path.StartsWith("cartridge-"))
                     {
                         stacks.Add(new ItemStack(obj));
                     }
@@ -119,13 +119,13 @@ namespace SmokeAndPowder
             byEntity.WalkInventory((invslot) =>
             {
                 if (invslot is ItemSlotCreative){
-                    byEntity.World.Logger.Error("Found creative item slot in search for ammo by {0} for {1}",byEntity,firearm);
+                    byEntity.World.Logger.VerboseDebug("Found creative item slot in search for ammo by {0} for {1}",byEntity,firearm);
                     return true;
                 }
                 
-                if (invslot.Itemstack != null && invslot.Itemstack.Collectible.Code.Path.StartsWith("cartridge-") )
+                if (invslot.Itemstack != null && invslot.Itemstack.Collectible.Code.Domain == firearm.Itemstack.Collectible.Code.Domain && invslot.Itemstack.Collectible.Code.Path.StartsWith("cartridge-"))
                 {
-                    byEntity.World.Logger.Error("Found an item beginning with cartridge- ({0}) in search for ammo to fit {1}",invslot.Itemstack.Collectible.Code.GetName(),firearm);
+                    byEntity.World.Logger.VerboseDebug("Found an item beginning with cartridge- ({0}) in search for ammo to fit {1}",invslot.Itemstack.Collectible.Code.GetName(),firearm);
                     slot = invslot;
                     return false;
                 }
@@ -247,7 +247,7 @@ namespace SmokeAndPowder
                 return;    
             }
             
-            byEntity.World.Logger.Error("Entity ({0}) is checking for more ammo to fit {1}",byEntity,slot);
+            byEntity.World.Logger.VerboseDebug("Entity ({0}) is checking for more ammo to fit {1}",byEntity,slot);
             ItemSlot ammoSlot = GetNextAmmoItem(byEntity, slot);
             if (ammoSlot == null) return;
             //byEntity.World.Logger.Error("We have an ammo slot ({0}) let's check what type it is now...",ammoSlot);
@@ -255,45 +255,38 @@ namespace SmokeAndPowder
 
             float damage = 1f;
             int projectileCount = ammoSlot.Itemstack.Collectible.Attributes["projectileCount"].AsInt(1);
-            byEntity.World.Logger.Error("damage initially {0}",damage);
+            byEntity.World.Logger.VerboseDebug("damage initially {0}",damage);
             if (slot.Itemstack.Collectible.Attributes != null && projectileCount == 1)
             {
                // byEntity.World.Logger.Error("Tool in slot {0} ({1}:{2}) has a damage value, damage was {2} and is now {3}", slot, slot.Itemstack.Collectible.Code.Domain, slot.Itemstack.Collectible.Code, damage, damage + slot.Itemstack.Collectible.Attributes["damage"].AsFloat(0));
                 damage += slot.Itemstack.Collectible.Attributes["damage"].AsFloat(0);
-                byEntity.World.Logger.Error("single projectile damage increased to {0}",damage);
+                byEntity.World.Logger.VerboseDebug("single projectile damage increased to {0}",damage);
             }
             // Only apply the projectile's bonus damage to multiple-projectile ammo types, this is usually something like 0.5-2.5 damage
             if (ammoSlot.Itemstack.Collectible.Attributes != null)
             {
                 damage += ammoSlot.Itemstack.Collectible.Attributes["damage"].AsFloat(0);
-                byEntity.World.Logger.Error("damage increased to {0}",damage);
+                byEntity.World.Logger.VerboseDebug("damage increased to {0}",damage);
                 //byEntity.World.Logger.Error("Ammo in slot {0} ({1}:{2}) has a damage value, damage was {2} and is now {3}", ammoSlot, ammoSlot.Itemstack.Collectible.Code.Domain, ammoSlot.Itemstack.Collectible.Code, damage, damage + ammoSlot.Itemstack.Collectible.Attributes["damage"].AsFloat(0));
             }
-            byEntity.World.Logger.Error("damage total {0}",damage);
+            byEntity.World.Logger.VerboseDebug("damage total {0}",damage);
             ItemStack stack = ammoSlot.TakeOut(1);
-            byEntity.World.Logger.Error("ammo slot {0}, ammo stack {1}",ammoSlot.ToString(),stack.ToString());
-            byEntity.World.Logger.Error("ammo stack attributes: {0}",stack.Item.Attributes);
+            byEntity.World.Logger.VerboseDebug("ammo slot {0}, ammo stack {1}",ammoSlot.ToString(),stack.ToString());
+            byEntity.World.Logger.VerboseDebug("ammo stack attributes: {0}",stack.Item.Attributes);
             ammoSlot.MarkDirty();
 
-            byEntity.World.Logger.Error("We have an ammo slot ({0}) let's check what type it is now...",stack);
+            byEntity.World.Logger.VerboseDebug("We have an ammo slot ({0}) let's check what type it is now...",stack);
             IPlayer byPlayer = null;
-            byEntity.World.Logger.Error("aabbaabb 1");
             if (byEntity is EntityPlayer) byPlayer = byEntity.World.PlayerByUid(((EntityPlayer)byEntity).PlayerUID);
-            byEntity.World.Logger.Error("aabbaabb 2");
             if (this.Attributes["firingSound"].AsString("").Length > 0)
             {   
-                byEntity.World.Logger.Error("aabbaabb 3 playing sound by player");
                 AssetLocation firingSoundLocation = AssetLocation.Create(this.Attributes["firingSound"].AsString(""), this.Code.Domain);
                 byEntity.World.PlaySoundAt(firingSoundLocation, byEntity, byPlayer, false, 32, 1.25f);
-                byEntity.World.Logger.Error("aabbaabb 4 done playing sound");
             }
-            byEntity.World.Logger.Error("aabbaabb 5 getting projectileEntityString");
             string projectileEntityString = stack.Collectible.Attributes["projectileEntity"].AsString("cartridgebullet-" + stack.Collectible.Variant["material"]);
             //string projectileEntityString = "cartridgebullet-" + stack.Collectible.Variant["material"];
-            byEntity.World.Logger.Error("Got entity entity string {0}",projectileEntityString);
             //Api.World.GetEntityType
             AssetLocation projectileEntityLocation = new AssetLocation(projectileEntityString);
-            byEntity.World.Logger.Error("aabbaabb 6");
 
             // If we fail to find a valid projectile entity from either the ammo's projectileEntityString or the default then use a secondary fall-back option
             // In this case it's either the gun slot's projectilEntity
@@ -301,22 +294,18 @@ namespace SmokeAndPowder
             {
                 projectileEntityString =  slot.Itemstack.Collectible.Attributes["projectileEntity"].AsString("cartridgebullet-lead");
             }
-            byEntity.World.Logger.Error("aabbaabb 7");
             projectileEntityLocation = AssetLocation.Create(projectileEntityString, this.Code.Domain);
-            byEntity.World.Logger.Error("Got projectileEntityLocation ({0}), domain is {1}",projectileEntityLocation,projectileEntityLocation.Domain);
             if (projectileEntityLocation == null)
             {
                 byEntity.World.Logger.Error("Failed to locate valid entity with projectileEntityString entries taken from multiple locations! Check validity of projectileEntity attributes on gun ({0}) and ammo ({1})!",slot.Itemstack.Collectible.Code,stack.Collectible.Code);
                 return;
             }
 			EntityProperties projectileType = byEntity.World.GetEntityType(projectileEntityLocation);
-            byEntity.World.Logger.Error("Got projectile type now ({0})", projectileType.ToString());
             if (projectileType == null)
             {
                 byEntity.World.Logger.Error("Could not produce valid entity from AssetLocation ({0}) for some reason! Check validity of projectileEntity attributes on gun ({0}) and ammo ({1})!",slot.Itemstack.Collectible.Code,stack.Collectible.Code);
                 return;
             }
-            byEntity.World.Logger.Error("now creating projectiles");
             // Hopefully keep the number of projectiles between 1 and 16, any more would be excessive
             int projectileNum = Math.Max(Math.Min(projectileCount, 16),1);
             if (projectileCount > 16) { 
@@ -332,57 +321,46 @@ namespace SmokeAndPowder
             Entity projectileEntity = null;
             Vec3d entityPos = null;
             Vec3d entityVelocity = null;
-            byEntity.World.Logger.Error("Making {0} projectiles of now...", projectileCount);
             for (int px = 0; px < projectileNum; px++)
             {
-			    projectileEntity = byEntity.World.ClassRegistry.CreateEntity(projectileType);
-			    if (projectileEntity is EntityProjectile)
-			    {
-                    //byEntity.World.Logger.Error("Our entity is an EntityProjectile!",projectileEntity.ToString());
-			    	((EntityProjectile)projectileEntity).FiredBy = byEntity;
-			    	((EntityProjectile)projectileEntity).Damage = damage;
-			    	((EntityProjectile)projectileEntity).ProjectileStack = stack;
-                    ((EntityProjectile)projectileEntity).DamageStackOnImpact = true;
-			    	((EntityProjectile)projectileEntity).DropOnImpactChance = 0f;
-                    byEntity.World.Logger.Error("Stats set for projectile {0}: firedby: {1}, damage: {2}, projectilestack: {3}, damageonimpact: {4}, dropchance: {5}", px,byEntity,damage,stack,true,0f);
-			    }
+                projectileEntity = byEntity.World.ClassRegistry.CreateEntity(projectileType);
+                IProjectile projectile = projectileEntity as IProjectile;
+                if (projectile != null)
+                {
+                    projectile.FiredBy = byEntity;
+                    projectile.Damage = damage;
+                    projectile.ProjectileStack = stack;
+                    projectile.WeaponStack = slot.Itemstack;
+                    projectile.DamageStackOnImpact = true;
+                    projectile.DropOnImpactChance = 0f;
+                }
 
                 rndpitch = (Rand.NextDouble() - 0.5) * acc * accModifier * projectileAccModifier;
                 rndyaw = (Rand.NextDouble() - 0.5) * acc * accModifier * projectileAccModifier;
-                byEntity.World.Logger.Error("Projectile {0} pitch/yaw: {1}/{2}",px,rndpitch,rndyaw);
 
-                //byEntity.World.Logger.Error("We've made the entity {0}!",projectileEntity.ToString());
-                //byEntity.World.Logger.Error("Did byEntity aiming attributes changes {0}/{1}/{2}",acc, rndpitch, rndyaw);
-            
-                entityPos = byEntity.ServerPos.XYZ.Add(0.0, byEntity.LocalEyePos.Y, 0.0);
-                //byEntity.World.Logger.Error("Got entityPos ({0})",entityPos);
-			    entityVelocity = (entityPos.AheadCopy(1.0, (double)byEntity.SidedPos.Pitch + rndpitch, (double)byEntity.SidedPos.Yaw + rndyaw) - entityPos) * this.Attributes["projectileSpeed"].AsFloat(1f);
-			    //byEntity.World.Logger.Error("Got entityVelocity ({0})",entityVelocity);
-                projectileEntity.ServerPos.SetPos(byEntity.SidedPos.BehindCopy(0.21).XYZ.Add(0.0, byEntity.LocalEyePos.Y, 0.0));
-                //byEntity.World.Logger.Error("Set the projectileEntity's position ({0})",projectileEntity.ServerPos);
-			    projectileEntity.ServerPos.Motion.Set(entityVelocity);
-                byEntity.World.Logger.Error("Projectile {0} pos and motion vector: {1}/{2}",px,projectileEntity.ServerPos.XYZ,projectileEntity.ServerPos.Motion);
-                //byEntity.World.Logger.Error("Got entityVelocity ({0})",entityVelocity);
+                entityPos = byEntity.Pos.XYZ.Add(0.0, byEntity.LocalEyePos.Y, 0.0);
+                entityVelocity = (entityPos.AheadCopy(1.0, (double)byEntity.Pos.Pitch + rndpitch, (double)byEntity.Pos.Yaw + rndyaw) - entityPos) * this.Attributes["projectileSpeed"].AsFloat(1f);
 
-                projectileEntity.Pos.SetFrom(projectileEntity.ServerPos);
-                byEntity.World.Logger.Error("Projectile {0} spawned!",px);
-                byEntity.World.SpawnEntity(projectileEntity);
+                projectileEntity.Pos.SetPosWithDimension(byEntity.Pos.BehindCopy(0.21).XYZ.Add(0.0, byEntity.LocalEyePos.Y, 0.0));
+                projectileEntity.Pos.Motion.Set(entityVelocity);
+                projectileEntity.World = byEntity.World;
 
+                if (projectile != null)
+                {
+                    // 1.22: sets initial rotation (replaces SetRotation()). It also marks the projectile collectible, so undo that: spent balls aren't pick-up-able.
+                    projectile.PreInitialize();
+                    if (projectileEntity is EntityProjectileBase epb) epb.Collectible = false;
+                }
+
+                byEntity.World.SpawnPriorityEntity(projectileEntity);
             }
 
-			ItemRifle.smokeParticles.MinPos = byEntity.SidedPos.AheadCopy(this.Attributes["smokePVelFOffset"].AsDouble(2.0)).XYZ.Add(0.0, byEntity.LocalEyePos.Y, 0.0);
-			byEntity.World.SpawnParticles(ItemRifle.smokeParticles, null);
-			
-            //byEntity.World.Logger.Error("Set projectileEntity's client position ({0})",projectileEntity.Pos);
-			projectileEntity.World = byEntity.World;
-			if (projectileEntity is EntityProjectile)
+            if (ItemRifle.smokeParticles != null)
             {
-				((EntityProjectile)projectileEntity).SetRotation();
-                //byEntity.World.Logger.Error("ProjectileEntity was a projectile, setting rotation");
-			}
+                ItemRifle.smokeParticles.MinPos = byEntity.Pos.AheadCopy(this.Attributes["smokePVelFOffset"].AsDouble(2.0)).XYZ.Add(0.0, byEntity.LocalEyePos.Y, 0.0);
+                byEntity.World.SpawnParticles(ItemRifle.smokeParticles, null);
+            }
 
-            //byEntity.World.Logger.Error("Finally spawned the projectile entity");
-			
             //slot.Itemstack.Collectible.DamageItem(byEntity.World, byEntity, slot, ammoSlot.Itemstack.Collectible.Attributes["durabilityDamageAmount"].AsInt(1));
             slot.Itemstack.Collectible.DamageItem(byEntity.World, byEntity, slot, stack.Collectible.Attributes["durabilityDamageAmount"].AsInt(1));
             
