@@ -1,0 +1,13 @@
+{
+    "type": "code",
+    "modid": "riflemod",
+    "name": "Smoke and Powder",
+    "authors": ["Catasteroid"],
+    "contributors": ["wwwDayDream (1.20.4 Redux assets fixes)", "sgtjohnson2-hash (1.22 port)"],
+    "description": "Flintlock muskets, rifles and pistols. Unofficial 1.22 port of Catasteroid/smokeandpowder (GPL-3.0).",
+    "version": "1.2.0",
+    "side": "Universal",
+    "dependencies": {
+        "game": "1.22.7"
+    }
+}
